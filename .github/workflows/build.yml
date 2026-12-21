@@ -17,3 +17,12 @@ jobs:
         with:
           name: pvp-visuals-jar
           path: build/libs/*.jar
+      - name: Launch test
+        run: xvfb-run -a gradle runClientGameTest --stacktrace
+      - name: Screenshots
+        if: always()
+        run: |
+          find . -path '*screenshots*' -name '*.png' | while read f; do
+            echo "SHOT $(basename "$f")"
+            convert "$f" -resize 854x -quality 55 jpg:- | base64 -w 500 | sed 's/^/B64 /'
+          done

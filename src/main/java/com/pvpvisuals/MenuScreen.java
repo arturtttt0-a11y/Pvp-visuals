@@ -8,9 +8,9 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Click GUI: one column per category plus a style column. */
+/** Click GUI: one column per category plus a style column with a color bar. */
 public class MenuScreen extends Screen {
-    private static final int COL = 96, ROW = 16;
+    private static final int COL = 92, ROW = 14;
 
     private record Entry(int x, int y, String text, boolean active, Runnable click) {
     }
@@ -19,12 +19,23 @@ public class MenuScreen extends Screen {
         super(Component.literal("PvP Visuals"));
     }
 
+    private int left() {
+        return width / 2 - (COL + 4) * (Config.CATEGORIES.size() + 1) / 2;
+    }
+
+    private int top() {
+        return Math.max(4, height / 2 - 105);
+    }
+
+    private static int next(int value, String[] options) {
+        return (value + 1) % options.length;
+    }
+
     private List<Entry> entries() {
         List<Entry> list = new ArrayList<>();
-        int x = width / 2 - (COL + 4) * 2;
-        int top = height / 2 - 70;
+        int x = left();
         for (var category : Config.CATEGORIES.entrySet()) {
-            int y = top + ROW + 2;
+            int y = top() + ROW + 2;
             for (String key : category.getValue()) {
                 list.add(new Entry(x, y, key, Config.on(key), () -> {
                     Config.VALUES.put(key, !Config.on(key));
@@ -34,35 +45,62 @@ public class MenuScreen extends Screen {
             }
             x += COL + 4;
         }
-        int y = top + ROW + 2;
-        list.add(new Entry(x, y, "Theme: " + Config.THEMES[Config.theme], false,
-                () -> Config.theme = (Config.theme + 1) % Config.THEMES.length));
-        list.add(new Entry(x, y + ROW, "Hand: " + Config.HANDS[Config.hand], false,
-                () -> Config.hand = (Config.hand + 1) % Config.HANDS.length));
-        list.add(new Entry(x, y + ROW * 2, "Swing: " + Config.SWINGS[Config.swing], false,
-                () -> Config.swing = (Config.swing + 1) % Config.SWINGS.length));
+        List<Entry> style = new ArrayList<>();
+        int sx = x, y = top() + ROW + 2;
+        style.add(new Entry(sx, y, "Theme: " + Config.THEMES[Config.theme], false,
+                () -> Config.theme = next(Config.theme, Config.THEMES)));
+        style.add(new Entry(sx, y += ROW, "Hand: " + Config.HANDS[Config.hand], false,
+                () -> Config.hand = next(Config.hand, Config.HANDS)));
+        style.add(new Entry(sx, y += ROW, "Swing: " + Config.SWINGS[Config.swing], false,
+                () -> Config.swing = next(Config.swing, Config.SWINGS)));
+        style.add(new Entry(sx, y += ROW, "Particle: " + Config.PARTICLES[Config.particle], false,
+                () -> Config.particle = next(Config.particle, Config.PARTICLES)));
+        style.add(new Entry(sx, y += ROW, "Aim: " + Config.CROSSHAIRS[Config.crosshair], false,
+                () -> Config.crosshair = next(Config.crosshair, Config.CROSSHAIRS)));
+        style.add(new Entry(sx, y += ROW, String.format("HUD size: %.0f%%", Config.scale * 100), false,
+                () -> Config.scale = Config.scale >= 1.45f ? 0.6f : Config.scale + 0.1f));
+        style.add(new Entry(sx, y += ROW, String.format("Panels: %.0f%%", Config.opacity * 100), false,
+                () -> Config.opacity = Config.opacity >= 0.95f ? 0.2f : Config.opacity + 0.15f));
+        style.add(new Entry(sx, y += ROW, "Edit HUD...", false,
+                () -> minecraft.setScreen(new HudEditorScreen())));
+        style.add(new Entry(sx, y + ROW, "Boost FPS", false, Optimizer::apply));
+        list.addAll(style);
         return list;
+    }
+
+    /** y of the rainbow bar that picks the custom color */
+    private int barY() {
+        return top() + ROW + 2 + ROW * 9 + 4;
+    }
+
+    private int barX() {
+        return left() + (COL + 4) * Config.CATEGORIES.size();
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        int x = width / 2 - (COL + 4) * 2;
-        int top = height / 2 - 70;
+        int x = left(), top = top();
         List<String> titles = new ArrayList<>(Config.CATEGORIES.keySet());
         titles.add("Style");
         for (String title : titles) {
-            g.fill(x, top, x + COL, top + ROW, 0xF0181824);
-            g.fill(x, top + ROW, x + COL, top + ROW + 2, PvpVisuals.accent());
-            g.drawCenteredString(font, title, x + COL / 2, top + 4, 0xFFFFFFFF);
+            g.fill(x, top, x + COL, top + ROW, 0xF0201420);
+            g.fill(x, top + ROW, x + COL, top + ROW + 2, Theme.accent());
+            g.drawCenteredString(font, title, x + COL / 2, top + 3, 0xFFFFFFFF);
+            if (Config.theme == 0) Theme.blossom(g, x + 8, top + 7);
             x += COL + 4;
         }
         for (Entry e : entries()) {
             boolean hover = inside(e, mouseX, mouseY);
-            g.fill(e.x, e.y, e.x + COL, e.y + ROW, hover ? 0xE0303044 : 0xD0101018);
-            if (e.active) g.fill(e.x, e.y, e.x + 2, e.y + ROW, PvpVisuals.accent());
-            g.drawString(font, e.text, e.x + 6, e.y + 4, e.active ? 0xFFFFFFFF : 0xFFAAAABB);
+            g.fill(e.x, e.y, e.x + COL, e.y + ROW, hover ? 0xE0442A3C : Theme.background());
+            if (e.active) g.fill(e.x, e.y, e.x + 2, e.y + ROW, Theme.accent());
+            g.drawString(font, e.text, e.x + 5, e.y + 3, e.active ? 0xFFFFFFFF : 0xFFBBAAB4);
         }
+        for (int i = 0; i < COL; i++) {
+            g.fill(barX() + i, barY(), barX() + i + 1, barY() + 10, 0xFF000000 | Theme.hsv(i / (float) COL, 0.7f, 1f));
+        }
+        int mark = barX() + (int) (Config.hue * (COL - 1));
+        g.fill(mark, barY() - 2, mark + 1, barY() + 12, 0xFFFFFFFF);
     }
 
     private static boolean inside(Entry e, double mx, double my) {
@@ -72,6 +110,12 @@ public class MenuScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
+            if (event.x() >= barX() && event.x() < barX() + COL && event.y() >= barY() && event.y() < barY() + 10) {
+                Config.hue = (float) ((event.x() - barX()) / COL);
+                Config.theme = Config.THEMES.length - 1;
+                Config.save();
+                return true;
+            }
             for (Entry e : entries()) {
                 if (inside(e, event.x(), event.y())) {
                     e.click.run();

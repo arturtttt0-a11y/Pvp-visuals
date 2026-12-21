@@ -4,26 +4,24 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 public class PvpVisuals implements ClientModInitializer {
-    private static final int BG = 0xB0101018;
-    private static final int WHITE = 0xFFFFFFFF;
-
     private static int hitTicks;
     private static int combo, comboTicks;
+    private static boolean wasOnGround = true;
     private static String note = "";
     private static long noteUntil;
 
@@ -31,7 +29,6 @@ public class PvpVisuals implements ClientModInitializer {
         note = text;
         noteUntil = System.currentTimeMillis() + 2000;
     }
-    private static boolean wasOnGround = true;
 
     @Override
     public void onInitializeClient() {
@@ -49,21 +46,35 @@ public class PvpVisuals implements ClientModInitializer {
         });
 
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            Minecraft mc = Minecraft.getInstance();
             if (level.isClientSide() && !player.isSpectator() && entity instanceof LivingEntity) {
+                Minecraft mc = Minecraft.getInstance();
                 hitTicks = 6;
                 combo++;
                 comboTicks = 60;
-                if (Config.on("Hit particles")) {
-                    mc.particleEngine.createTrackingEmitter(entity, ParticleTypes.END_ROD);
-                    mc.particleEngine.createTrackingEmitter(entity, ParticleTypes.ENCHANTED_HIT);
-                }
+                if (Config.on("Hit particles")) mc.particleEngine.createTrackingEmitter(entity, particle());
+                if (Config.on("Hit sound")) player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.3f, 1.8f);
             }
             return InteractionResult.PASS;
         });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("pvpvisuals", "hud"),
                 (graphics, delta) -> render(graphics));
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
+            if (Config.on("Custom crosshair") && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+                crosshair(graphics, graphics.guiWidth() / 2, graphics.guiHeight() / 2);
+            } else {
+                vanilla.render(graphics, delta);
+            }
+        });
+    }
+
+    private static SimpleParticleType particle() {
+        return switch (Config.particle) {
+            case 1 -> ParticleTypes.END_ROD;
+            case 2 -> ParticleTypes.HEART;
+            case 3 -> ParticleTypes.ENCHANTED_HIT;
+            default -> ParticleTypes.CHERRY_LEAVES;
+        };
     }
 
     private static void tick(Minecraft mc, LocalPlayer player) {
@@ -73,161 +84,90 @@ public class PvpVisuals implements ClientModInitializer {
 
         boolean jumped = wasOnGround && !player.onGround() && player.getDeltaMovement().y > 0;
         wasOnGround = player.onGround();
-        if (jumped && Config.on("Jump circle")) {
-            for (int i = 0; i < 36; i++) {
-                double angle = Math.PI * 2 * i / 36;
+        if (jumped && Config.on("Jump circle") && !player.isInvisible()) {
+            for (int i = 0; i < 28; i++) {
+                double angle = Math.PI * 2 * i / 28;
                 double cos = Math.cos(angle), sin = Math.sin(angle);
-                mc.level.addParticle(ParticleTypes.END_ROD,
-                        player.getX() + cos * 0.6, player.getY() + 0.05, player.getZ() + sin * 0.6,
-                        cos * 0.06, 0, sin * 0.06);
+                mc.level.addParticle(particle(),
+                        player.getX() + cos * 0.7, player.getY() + 0.1, player.getZ() + sin * 0.7,
+                        cos * 0.05, 0, sin * 0.05);
             }
         }
 
         boolean moving = player.getDeltaMovement().horizontalDistanceSqr() > 0.005;
         if (Config.on("Trail") && moving && !player.isInvisible() && !mc.options.getCameraType().isFirstPerson()) {
-            mc.level.addParticle(ParticleTypes.END_ROD,
-                    player.getX(), player.getY() + 0.2, player.getZ(), 0, 0, 0);
+            mc.level.addParticle(particle(), player.getX(), player.getY() + 0.3, player.getZ(), 0, 0, 0);
         }
-    }
-
-    /** Accent color that slowly shifts between purple and cyan. */
-    static int accent() {
-        double t = (Math.sin(System.currentTimeMillis() / 700.0) + 1) / 2;
-        int[][] pairs = {{0xAA50FF, 0x32DCFF}, {0xFF2850, 0xFF8C3C}, {0x50FF78, 0xC8FF3C},
-                {0xFFB428, 0xFFF078}, {0x78C8FF, 0xF0FFFF}};
-        int from = pairs[Config.theme][0], to = pairs[Config.theme][1];
-        int color = 0xFF000000;
-        for (int shift = 0; shift <= 16; shift += 8) {
-            int a = from >> shift & 0xFF, b = to >> shift & 0xFF;
-            color |= (int) (a + (b - a) * t) << shift;
-        }
-        return color;
-    }
-
-    /** Dark panel with cut corners and an accent line on top. */
-    private static void panel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x + 1, y, x + w - 1, y + h, BG);
-        g.fill(x, y + 1, x + 1, y + h - 1, BG);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, BG);
-        g.fill(x + 1, y, x + w - 1, y + 1, accent());
-    }
-
-    private static void label(GuiGraphics g, String text, int x, int y) {
-        var font = Minecraft.getInstance().font;
-        panel(g, x, y, font.width(text) + 10, 15);
-        g.drawString(font, text, x + 5, y + 4, WHITE);
     }
 
     private static void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.options.hideGui) return;
+        if (player == null || mc.options.hideGui || mc.screen instanceof HudEditorScreen) return;
         int w = g.guiWidth(), h = g.guiHeight();
 
-        if (Config.on("Watermark")) {
-            var connection = mc.getConnection();
-            var info = connection == null ? null : connection.getPlayerInfo(player.getUUID());
-            int ping = info == null ? 0 : info.getLatency();
-            label(g, "PvP Visuals | " + mc.getFps() + " fps | " + ping + " ms", 4, 4);
-        }
-        if (Config.on("Coordinates")) {
-            label(g, String.format("XYZ %d %d %d",
-                    player.getBlockX(), player.getBlockY(), player.getBlockZ()), 4, h - 19);
-        }
-        if (Config.on("Armor HUD")) armor(g, player, w / 2 + 96, h - 20);
-        if (Config.on("Potion HUD")) effects(g, player);
-        if (Config.on("Target HUD")) target(g, w / 2 + 14, h / 2 + 14);
-        if (Config.on("Keystrokes")) keys(g, 4, h / 2 - 30);
+        if (Config.on("Falling petals")) petals(g, w, h);
+        Hud.render(g, false);
         if (Config.on("Hit marker") && hitTicks > 0) marker(g, w / 2, h / 2);
 
         float charge = player.getAttackStrengthScale(0f);
         if (Config.on("Cooldown bar") && charge < 1f) {
-            g.fill(w / 2 - 12, h / 2 + 10, w / 2 + 12, h / 2 + 12, BG);
-            g.fill(w / 2 - 12, h / 2 + 10, w / 2 - 12 + (int) (24 * charge), h / 2 + 12, accent());
+            g.fill(w / 2 - 12, h / 2 + 10, w / 2 + 12, h / 2 + 12, Theme.background());
+            g.fill(w / 2 - 12, h / 2 + 10, w / 2 - 12 + (int) (24 * charge), h / 2 + 12, Theme.accent());
         }
         if (Config.on("Combo counter") && combo > 1) {
-            g.drawCenteredString(mc.font, combo + " combo", w / 2, h / 2 - 20, accent());
+            g.drawCenteredString(mc.font, combo + " combo", w / 2, h / 2 - 20, Theme.accent());
         }
-        if (Config.on("Module list")) {
-            int y = 4;
-            var names = Config.VALUES.keySet().stream().filter(Config::on)
-                    .sorted((a, b) -> mc.font.width(b) - mc.font.width(a)).toList();
-            for (String name : names) {
-                int x = w - mc.font.width(name) - 8;
-                g.fill(x, y, w - 2, y + 11, BG);
-                g.fill(w - 2, y, w, y + 11, accent());
-                g.drawString(mc.font, name, x + 3, y + 2, accent());
-                y += 11;
-            }
+        if (Config.on("Low armor alert") && Hud.lowArmor(player)) {
+            g.drawCenteredString(mc.font, "! LOW ARMOR !", w / 2, h / 2 + 30, 0xFFFF5566);
         }
         if (Config.on("Notifications") && System.currentTimeMillis() < noteUntil) {
-            label(g, note, w - mc.font.width(note) - 14, h - 40);
+            int width = mc.font.width(note) + 12;
+            Theme.panel(g, w - width - 4, h - 42, width, 16);
+            g.drawString(mc.font, note, w - width + 2, h - 38, 0xFFFFFFFF);
         }
     }
 
-    private static void armor(GuiGraphics g, LocalPlayer player, int x, int y) {
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (stack.isEmpty()) continue;
-            g.renderItem(stack, x, y);
-            if (stack.isDamageableItem()) {
-                int percent = 100 * (stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage();
-                int color = percent > 50 ? 0xFF55FF77 : percent > 20 ? 0xFFFFD040 : 0xFFFF4040;
-                g.drawCenteredString(Minecraft.getInstance().font, percent + "%", x + 8, y - 9, color);
+    /** Petals drift only along the screen edges so they never cover a fight. */
+    private static void petals(GuiGraphics g, int w, int h) {
+        double time = System.currentTimeMillis() / 1000.0;
+        int edge = w / 8;
+        for (int i = 0; i < 16; i++) {
+            int base = (i * 37) % Math.max(1, edge);
+            int x = (i % 2 == 0 ? base : w - edge + base) + (int) (Math.sin(time + i) * 6);
+            int y = (int) ((time * (12 + i % 5 * 4) + i * 71) % (h + 10)) - 5;
+            g.fill(x, y, x + 3, y + 2, 0xA0FF9EC7);
+            g.fill(x + 1, y + 2, x + 4, y + 3, 0x80FFD1E3);
+        }
+    }
+
+    private static void crosshair(GuiGraphics g, int x, int y) {
+        int c = Theme.accent();
+        switch (Config.crosshair) {
+            case 1 -> {
+                g.fill(x - 5, y, x - 1, y + 1, c);
+                g.fill(x + 2, y, x + 6, y + 1, c);
+                g.fill(x, y - 5, x + 1, y - 1, c);
+                g.fill(x, y + 2, x + 1, y + 6, c);
             }
-            x += 24;
+            case 2 -> {
+                for (int i = 0; i < 24; i++) {
+                    int px = x + (int) Math.round(Math.cos(Math.PI * i / 12) * 5);
+                    int py = y + (int) Math.round(Math.sin(Math.PI * i / 12) * 5);
+                    g.fill(px, py, px + 1, py + 1, c);
+                }
+                g.fill(x, y, x + 1, y + 1, c);
+            }
+            case 3 -> Theme.blossom(g, x, y);
+            default -> g.fill(x - 1, y - 1, x + 1, y + 1, c);
         }
-    }
-
-    private static void effects(GuiGraphics g, LocalPlayer player) {
-        var font = Minecraft.getInstance().font;
-        int y = 23;
-        for (MobEffectInstance effect : player.getActiveEffects()) {
-            int seconds = effect.getDuration() / 20;
-            String time = effect.isInfiniteDuration() ? "∞" : String.format("%d:%02d", seconds / 60, seconds % 60);
-            String text = effect.getEffect().value().getDisplayName().getString()
-                    + " " + (effect.getAmplifier() + 1) + "  " + time;
-            label(g, text, 4, y);
-            y += 18;
-        }
-    }
-
-    /** Shown only while the crosshair is on a visible entity, so it never reveals hidden players. */
-    private static void target(GuiGraphics g, int x, int y) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!(mc.crosshairPickEntity instanceof LivingEntity target) || target.isInvisible()) return;
-        float ratio = Math.clamp(target.getHealth() / target.getMaxHealth(), 0f, 1f);
-        String name = target.getDisplayName().getString();
-        int w = Math.max(110, mc.font.width(name) + 12);
-        panel(g, x, y, w, 34);
-        g.drawString(mc.font, name, x + 6, y + 5, WHITE);
-        g.drawString(mc.font, String.format("%.1f HP", target.getHealth()), x + 6, y + 16, 0xFFBBBBCC);
-        g.fill(x + 6, y + 27, x + w - 6, y + 30, 0xFF303040);
-        g.fill(x + 6, y + 27, x + 6 + (int) ((w - 12) * ratio), y + 30, accent());
-    }
-
-    private static void keys(GuiGraphics g, int x, int y) {
-        var o = Minecraft.getInstance().options;
-        key(g, "W", o.keyUp.isDown(), x + 20, y, 18);
-        key(g, "A", o.keyLeft.isDown(), x, y + 20, 18);
-        key(g, "S", o.keyDown.isDown(), x + 20, y + 20, 18);
-        key(g, "D", o.keyRight.isDown(), x + 40, y + 20, 18);
-        key(g, "LMB", o.keyAttack.isDown(), x, y + 40, 28);
-        key(g, "RMB", o.keyUse.isDown(), x + 30, y + 40, 28);
-        key(g, "SPACE", o.keyJump.isDown(), x, y + 60, 58);
-    }
-
-    private static void key(GuiGraphics g, String text, boolean down, int x, int y, int w) {
-        g.fill(x, y, x + w, y + 18, down ? accent() : BG);
-        g.drawCenteredString(Minecraft.getInstance().font, text, x + w / 2, y + 5, WHITE);
     }
 
     private static void marker(GuiGraphics g, int cx, int cy) {
         for (int i = 4; i < 8; i++) {
             for (int dx : new int[]{-1, 1}) {
                 for (int dy : new int[]{-1, 1}) {
-                    g.fill(cx + dx * i, cy + dy * i, cx + dx * i + 1, cy + dy * i + 1, accent());
+                    g.fill(cx + dx * i, cy + dy * i, cx + dx * i + 1, cy + dy * i + 1, Theme.accent());
                 }
             }
         }

@@ -2,6 +2,6 @@
   "required": true,
   "package": "com.pvpvisuals.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["HandMixin"],
+  "client": ["HandMixin", "CullMixin"],
   "injectors": { "defaultRequire": 1 }
 }
