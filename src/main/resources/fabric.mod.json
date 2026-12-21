@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "pvpvisuals",
+  "version": "1.0.0",
+  "name": "PvP Visuals",
+  "description": "Client-side HUD and visual effects for PvP.",
+  "environment": "client",
+  "entrypoints": { "client": ["com.pvpvisuals.PvpVisuals"] },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
