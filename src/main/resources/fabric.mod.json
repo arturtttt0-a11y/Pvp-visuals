@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "pvpvisuals",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "PvP Visuals",
   "description": "Client-side HUD and visual effects for PvP.",
   "environment": "client",
+  "mixins": ["pvpvisuals.mixins.json"],
   "entrypoints": { "client": ["com.pvpvisuals.PvpVisuals"] },
   "depends": {
     "fabricloader": ">=0.18.1",

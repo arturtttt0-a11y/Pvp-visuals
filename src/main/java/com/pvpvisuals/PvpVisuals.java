@@ -23,11 +23,20 @@ public class PvpVisuals implements ClientModInitializer {
     private static final int WHITE = 0xFFFFFFFF;
 
     private static int hitTicks;
+    private static int combo, comboTicks;
+    private static String note = "";
+    private static long noteUntil;
+
+    static void notify(String text) {
+        note = text;
+        noteUntil = System.currentTimeMillis() + 2000;
+    }
     private static boolean wasOnGround = true;
 
     @Override
     public void onInitializeClient() {
         Config.load();
+        ChinaHat.register();
 
         KeyMapping menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.pvpvisuals.menu", GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
@@ -43,6 +52,8 @@ public class PvpVisuals implements ClientModInitializer {
             Minecraft mc = Minecraft.getInstance();
             if (level.isClientSide() && !player.isSpectator() && entity instanceof LivingEntity) {
                 hitTicks = 6;
+                combo++;
+                comboTicks = 60;
                 if (Config.on("Hit particles")) {
                     mc.particleEngine.createTrackingEmitter(entity, ParticleTypes.END_ROD);
                     mc.particleEngine.createTrackingEmitter(entity, ParticleTypes.ENCHANTED_HIT);
@@ -57,6 +68,8 @@ public class PvpVisuals implements ClientModInitializer {
 
     private static void tick(Minecraft mc, LocalPlayer player) {
         if (hitTicks > 0) hitTicks--;
+        if (comboTicks > 0) comboTicks--;
+        if (comboTicks == 0 || player.hurtTime > 0) combo = 0;
 
         boolean jumped = wasOnGround && !player.onGround() && player.getDeltaMovement().y > 0;
         wasOnGround = player.onGround();
@@ -78,11 +91,17 @@ public class PvpVisuals implements ClientModInitializer {
     }
 
     /** Accent color that slowly shifts between purple and cyan. */
-    private static int accent() {
+    static int accent() {
         double t = (Math.sin(System.currentTimeMillis() / 700.0) + 1) / 2;
-        int r = (int) (170 - 120 * t);
-        int g = (int) (80 + 140 * t);
-        return 0xFF000000 | r << 16 | g << 8 | 0xFF;
+        int[][] pairs = {{0xAA50FF, 0x32DCFF}, {0xFF2850, 0xFF8C3C}, {0x50FF78, 0xC8FF3C},
+                {0xFFB428, 0xFFF078}, {0x78C8FF, 0xF0FFFF}};
+        int from = pairs[Config.theme][0], to = pairs[Config.theme][1];
+        int color = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int a = from >> shift & 0xFF, b = to >> shift & 0xFF;
+            color |= (int) (a + (b - a) * t) << shift;
+        }
+        return color;
     }
 
     /** Dark panel with cut corners and an accent line on top. */
@@ -116,10 +135,34 @@ public class PvpVisuals implements ClientModInitializer {
                     player.getBlockX(), player.getBlockY(), player.getBlockZ()), 4, h - 19);
         }
         if (Config.on("Armor HUD")) armor(g, player, w / 2 + 96, h - 20);
-        if (Config.on("Potion HUD")) effects(g, player, w);
+        if (Config.on("Potion HUD")) effects(g, player);
         if (Config.on("Target HUD")) target(g, w / 2 + 14, h / 2 + 14);
         if (Config.on("Keystrokes")) keys(g, 4, h / 2 - 30);
         if (Config.on("Hit marker") && hitTicks > 0) marker(g, w / 2, h / 2);
+
+        float charge = player.getAttackStrengthScale(0f);
+        if (Config.on("Cooldown bar") && charge < 1f) {
+            g.fill(w / 2 - 12, h / 2 + 10, w / 2 + 12, h / 2 + 12, BG);
+            g.fill(w / 2 - 12, h / 2 + 10, w / 2 - 12 + (int) (24 * charge), h / 2 + 12, accent());
+        }
+        if (Config.on("Combo counter") && combo > 1) {
+            g.drawCenteredString(mc.font, combo + " combo", w / 2, h / 2 - 20, accent());
+        }
+        if (Config.on("Module list")) {
+            int y = 4;
+            var names = Config.VALUES.keySet().stream().filter(Config::on)
+                    .sorted((a, b) -> mc.font.width(b) - mc.font.width(a)).toList();
+            for (String name : names) {
+                int x = w - mc.font.width(name) - 8;
+                g.fill(x, y, w - 2, y + 11, BG);
+                g.fill(w - 2, y, w, y + 11, accent());
+                g.drawString(mc.font, name, x + 3, y + 2, accent());
+                y += 11;
+            }
+        }
+        if (Config.on("Notifications") && System.currentTimeMillis() < noteUntil) {
+            label(g, note, w - mc.font.width(note) - 14, h - 40);
+        }
     }
 
     private static void armor(GuiGraphics g, LocalPlayer player, int x, int y) {
@@ -137,15 +180,15 @@ public class PvpVisuals implements ClientModInitializer {
         }
     }
 
-    private static void effects(GuiGraphics g, LocalPlayer player, int width) {
+    private static void effects(GuiGraphics g, LocalPlayer player) {
         var font = Minecraft.getInstance().font;
-        int y = 40;
+        int y = 23;
         for (MobEffectInstance effect : player.getActiveEffects()) {
             int seconds = effect.getDuration() / 20;
             String time = effect.isInfiniteDuration() ? "∞" : String.format("%d:%02d", seconds / 60, seconds % 60);
             String text = effect.getEffect().value().getDisplayName().getString()
                     + " " + (effect.getAmplifier() + 1) + "  " + time;
-            label(g, text, width - font.width(text) - 14, y);
+            label(g, text, 4, y);
             y += 18;
         }
     }
