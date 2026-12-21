@@ -28,7 +28,7 @@ final class ChinaHat {
         matrices.translate(pos.x, pos.y + player.getBbHeight() + 0.02, pos.z);
         PoseStack.Pose pose = matrices.last();
         VertexConsumer buffer = context.consumers().getBuffer(RenderTypes.debugQuads());
-        int rim = PvpVisuals.accent() & 0x00FFFFFF | 0x90000000;
+        int rim = Theme.accent() & 0x00FFFFFF | 0x90000000;
         int tip = 0xD0FFFFFF;
         for (int i = 0; i < 40; i++) {
             double a = Math.PI * 2 * i / 40, b = Math.PI * 2 * (i + 1) / 40;
