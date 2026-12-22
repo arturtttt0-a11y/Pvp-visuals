@@ -176,7 +176,8 @@ public final class KillEffects {
         if (t >= 20) return;
         float k = t / 20f;
         m.pushPose();
-        m.translate(0, 1.2f + (1 - k * k) * 6f, (1 - k) * 8f);
+        m.translate((1 - k) * 6f, 1.2f + (1 - k * k) * 2.5f, 0);
+        m.mulPose(Axis.YP.rotationDegrees(90f)); // flies in from the side
         m.mulPose(Axis.XP.rotationDegrees(15f + 40f * k)); // dives nose first
         int gray = 0xFF8A8F86, dark = 0xFF4A4E48;
         box(m, v, -0.12f, -0.1f, -0.9f, 0.12f, 0.1f, 0.7f, gray);
@@ -196,6 +197,7 @@ public final class KillEffects {
     private static void pet(PoseStack m, VertexConsumer v, float t) {
         float stroke = (float) Math.sin(t * 0.45f);
         m.pushPose();
+        m.mulPose(Axis.YP.rotationDegrees(70f));
         m.translate(stroke * 0.2f, 1.96f + Math.abs(stroke) * 0.05f, 0.05f);
         int skin = 0xFFD9A47E;
         box(m, v, -0.17f, 0f, -0.14f, 0.17f, 0.09f, 0.18f, skin);
@@ -211,6 +213,7 @@ public final class KillEffects {
     private static void sword(PoseStack m, VertexConsumer v, float t) {
         float k = Math.min(1f, t / 14f);
         m.pushPose();
+        m.mulPose(Axis.YP.rotationDegrees(65f)); // seen from the side
         m.translate(0, 1.12f, 0.13f + (1 - k * k) * 2.5f);
         box(m, v, -0.07f, -0.025f, -0.2f, 0.07f, 0.025f, 0.65f, 0xFF6FF0E8);
         box(m, v, -0.02f, -0.03f, -0.2f, 0.02f, 0.03f, 0.65f, 0xFFFFFFFF);
