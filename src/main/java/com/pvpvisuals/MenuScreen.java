@@ -12,6 +12,31 @@ import java.util.List;
 public class MenuScreen extends Screen {
     private static final int COL = 92, ROW = 14;
 
+    private static final float[] RATIOS = {0f, 16f / 9, 16f / 10, 4f / 3, 5f / 4, 1f};
+    private static final String[] RATIO_NAMES = {"Off", "16:9", "16:10", "4:3", "5:4", "1:1"};
+    private static final float MIN_RATIO = 1f, MAX_RATIO = 2.4f;
+
+    private static String ratioName() {
+        for (int i = 0; i < RATIOS.length; i++) {
+            if (Math.abs(RATIOS[i] - Config.stretch) < 0.001f) return RATIO_NAMES[i];
+        }
+        return String.format("%.2f:1", Config.stretch);
+    }
+
+    private static void nextRatio() {
+        for (int i = 0; i < RATIOS.length; i++) {
+            if (Math.abs(RATIOS[i] - Config.stretch) < 0.001f) {
+                Config.stretch = RATIOS[(i + 1) % RATIOS.length];
+                return;
+            }
+        }
+        Config.stretch = 0f;
+    }
+
+    private int stretchY() {
+        return barY() + 16;
+    }
+
     private record Entry(int x, int y, String text, boolean active, Runnable click) {
     }
 
@@ -68,6 +93,7 @@ public class MenuScreen extends Screen {
                 () -> Config.opacity = Config.opacity >= 0.95f ? 0.2f : Config.opacity + 0.15f));
         style.add(new Entry(sx, y += ROW, "Kill: " + Config.KILLS[Config.kill], false,
                 () -> Config.kill = next(Config.kill, Config.KILLS)));
+        style.add(new Entry(sx, y += ROW, "Stretch: " + ratioName(), false, MenuScreen::nextRatio));
         style.add(new Entry(sx, y += ROW, "Edit HUD...", false,
                 () -> minecraft.setScreen(new HudEditorScreen())));
         style.add(new Entry(sx, y + ROW, "Boost FPS", false, Optimizer::apply));
@@ -77,7 +103,7 @@ public class MenuScreen extends Screen {
 
     /** y of the rainbow bar that picks the custom color */
     private int barY() {
-        return top() + ROW + 2 + ROW * 10 + 4;
+        return top() + ROW + 2 + ROW * 11 + 4;
     }
 
     private int barX() {
@@ -113,6 +139,13 @@ public class MenuScreen extends Screen {
         }
         int mark = barX() + (int) (Config.hue * (COL - 1));
         g.fill(mark, barY() - 2, mark + 1, barY() + 12, 0xFFFFFFFF);
+        // drag-free slider for any ratio between 1:1 and 2.4:1
+        g.fill(barX(), stretchY(), barX() + COL, stretchY() + 10, Theme.background());
+        if (Config.stretch > 0f) {
+            int knob = barX() + (int) ((Config.stretch - MIN_RATIO) / (MAX_RATIO - MIN_RATIO) * (COL - 1));
+            g.fill(knob - 1, stretchY(), knob + 1, stretchY() + 10, Theme.accent());
+        }
+        g.drawCenteredString(font, "any ratio", barX() + COL / 2, stretchY() + 1, 0xFFBBAAB4);
         g.pose().popMatrix();
     }
 
@@ -127,6 +160,12 @@ public class MenuScreen extends Screen {
             if (mx >= barX() && mx < barX() + COL && my >= barY() && my < barY() + 10) {
                 Config.hue = (float) ((mx - barX()) / COL);
                 Config.theme = Config.THEMES.length - 1;
+                Config.save();
+                return true;
+            }
+            if (mx >= barX() && mx < barX() + COL && my >= stretchY() && my < stretchY() + 10) {
+                Config.stretch = MIN_RATIO + (float) ((mx - barX()) / (COL - 1)) * (MAX_RATIO - MIN_RATIO);
+                Config.stretch = Math.min(Config.stretch, MAX_RATIO);
                 Config.save();
                 return true;
             }

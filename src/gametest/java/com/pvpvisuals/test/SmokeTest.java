@@ -35,6 +35,14 @@ public class SmokeTest implements FabricClientGameTest {
                 mc.player.setYRot(0f);
                 mc.player.setXRot(10f);
             });
+            context.runOnClient(mc -> {
+                KillEffects.play(mc.player.position().add(0, 0, 4), 3);
+                com.pvpvisuals.Config.stretch = 4f / 3;
+            });
+            context.waitTicks(17);
+            context.takeScreenshot("stretch");
+            context.runOnClient(mc -> com.pvpvisuals.Config.stretch = 0f);
+            context.waitTicks(55);
             for (int style = 1; style <= 5; style++) {
                 int chosen = style;
                 context.runOnClient(mc -> KillEffects.play(mc.player.position().add(0, 0, 4), chosen));

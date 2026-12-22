@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "pvpvisuals",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "name": "PvP Visuals",
   "description": "Client-side HUD and visual effects for PvP.",
   "environment": "client",
