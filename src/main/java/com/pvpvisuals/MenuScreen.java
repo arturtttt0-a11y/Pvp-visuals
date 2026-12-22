@@ -19,12 +19,17 @@ public class MenuScreen extends Screen {
         super(Component.literal("PvP Visuals"));
     }
 
+    /** The menu shrinks to fit narrow windows. */
+    private float fit() {
+        return Math.min(1f, width / (float) ((COL + 4) * (Config.CATEGORIES.size() + 1) + 4));
+    }
+
     private int left() {
-        return width / 2 - (COL + 4) * (Config.CATEGORIES.size() + 1) / 2;
+        return (int) (width / fit()) / 2 - (COL + 4) * (Config.CATEGORIES.size() + 1) / 2;
     }
 
     private int top() {
-        return Math.max(4, height / 2 - 105);
+        return Math.max(4, (int) (height / fit()) / 2 - 105);
     }
 
     private static int next(int value, String[] options) {
@@ -80,6 +85,11 @@ public class MenuScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
+        float s = fit();
+        mouseX = (int) (mouseX / s);
+        mouseY = (int) (mouseY / s);
+        g.pose().pushMatrix();
+        g.pose().scale(s, s);
         int x = left(), top = top();
         List<String> titles = new ArrayList<>(Config.CATEGORIES.keySet());
         titles.add("Style");
@@ -101,6 +111,7 @@ public class MenuScreen extends Screen {
         }
         int mark = barX() + (int) (Config.hue * (COL - 1));
         g.fill(mark, barY() - 2, mark + 1, barY() + 12, 0xFFFFFFFF);
+        g.pose().popMatrix();
     }
 
     private static boolean inside(Entry e, double mx, double my) {
@@ -109,15 +120,16 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mx = event.x() / fit(), my = event.y() / fit();
         if (event.button() == 0) {
-            if (event.x() >= barX() && event.x() < barX() + COL && event.y() >= barY() && event.y() < barY() + 10) {
-                Config.hue = (float) ((event.x() - barX()) / COL);
+            if (mx >= barX() && mx < barX() + COL && my >= barY() && my < barY() + 10) {
+                Config.hue = (float) ((mx - barX()) / COL);
                 Config.theme = Config.THEMES.length - 1;
                 Config.save();
                 return true;
             }
             for (Entry e : entries()) {
-                if (inside(e, event.x(), event.y())) {
+                if (inside(e, mx, my)) {
                     e.click.run();
                     Config.save();
                     return true;

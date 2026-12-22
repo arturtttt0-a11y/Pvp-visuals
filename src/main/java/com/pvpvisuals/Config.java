@@ -32,6 +32,7 @@ public final class Config {
         add("HUD", true, "Watermark", "Coordinates", "Armor HUD", "Potion HUD", "Target HUD",
                 "Keystrokes", "Module list", "Notifications", "Clock", "Speed", "Item counter",
                 "Low armor alert");
+        VALUES.put("Module list", false);
         add("Combat", true, "Hit marker", "Hit particles", "Cooldown bar", "Combo counter", "Hit sound");
         add("World", true, "Jump circle", "Trail", "China Hat", "Falling petals");
         add("Extra", false, "Custom crosshair", "Hide far items");

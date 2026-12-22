@@ -34,15 +34,15 @@ public final class Hud {
 
     private static final List<Element> ELEMENTS = List.of(
             new Element("Watermark", 0.01f, 0.01f, Hud::watermark),
-            new Element("Coordinates", 0.01f, 1f, Hud::coordinates),
-            new Element("Armor HUD", 0.65f, 1f, Hud::armor),
+            new Element("Coordinates", 0.01f, 0.2f, Hud::coordinates),
+            new Element("Armor HUD", 1f, 0.55f, Hud::armor),
             new Element("Potion HUD", 0.01f, 0.09f, Hud::potions),
             new Element("Target HUD", 0.53f, 0.56f, Hud::target),
-            new Element("Keystrokes", 0.01f, 0.45f, Hud::keys),
+            new Element("Keystrokes", 0.01f, 0.38f, Hud::keys),
             new Element("Module list", 1f, 0f, Hud::modules),
             new Element("Clock", 0.42f, 0.01f, Hud::clock),
-            new Element("Speed", 0.01f, 0.9f, Hud::speed),
-            new Element("Item counter", 0.24f, 1f, Hud::counter));
+            new Element("Speed", 0.01f, 0.28f, Hud::speed),
+            new Element("Item counter", 1f, 0.72f, Hud::counter));
 
     public static List<Box> render(GuiGraphics g, boolean editing) {
         List<Box> boxes = new ArrayList<>();
