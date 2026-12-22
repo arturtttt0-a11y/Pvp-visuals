@@ -34,6 +34,7 @@ public class PvpVisuals implements ClientModInitializer {
     public void onInitializeClient() {
         Config.load();
         ChinaHat.register();
+        KillEffects.register();
 
         KeyMapping menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.pvpvisuals.menu", GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
@@ -42,7 +43,11 @@ public class PvpVisuals implements ClientModInitializer {
             while (menuKey.consumeClick()) {
                 if (mc.screen == null) mc.setScreen(new MenuScreen());
             }
-            if (mc.player != null && mc.level != null && !mc.isPaused()) tick(mc, mc.player);
+            if (mc.player == null || mc.level == null) KillEffects.clear();
+            else if (!mc.isPaused()) {
+                tick(mc, mc.player);
+                KillEffects.tick(mc);
+            }
         });
 
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
@@ -51,6 +56,7 @@ public class PvpVisuals implements ClientModInitializer {
                 hitTicks = 6;
                 combo++;
                 comboTicks = 60;
+                KillEffects.hit((LivingEntity) entity);
                 if (Config.on("Hit particles")) mc.particleEngine.createTrackingEmitter(entity, particle());
                 if (Config.on("Hit sound")) player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.3f, 1.8f);
             }

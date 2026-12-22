@@ -66,6 +66,8 @@ public class MenuScreen extends Screen {
                 () -> Config.scale = Config.scale >= 1.45f ? 0.6f : Config.scale + 0.1f));
         style.add(new Entry(sx, y += ROW, String.format("Panels: %.0f%%", Config.opacity * 100), false,
                 () -> Config.opacity = Config.opacity >= 0.95f ? 0.2f : Config.opacity + 0.15f));
+        style.add(new Entry(sx, y += ROW, "Kill: " + Config.KILLS[Config.kill], false,
+                () -> Config.kill = next(Config.kill, Config.KILLS)));
         style.add(new Entry(sx, y += ROW, "Edit HUD...", false,
                 () -> minecraft.setScreen(new HudEditorScreen())));
         style.add(new Entry(sx, y + ROW, "Boost FPS", false, Optimizer::apply));
@@ -75,7 +77,7 @@ public class MenuScreen extends Screen {
 
     /** y of the rainbow bar that picks the custom color */
     private int barY() {
-        return top() + ROW + 2 + ROW * 9 + 4;
+        return top() + ROW + 2 + ROW * 10 + 4;
     }
 
     private int barX() {

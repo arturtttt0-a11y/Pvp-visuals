@@ -1,6 +1,7 @@
 package com.pvpvisuals.test;
 
 import com.pvpvisuals.HudEditorScreen;
+import com.pvpvisuals.KillEffects;
 import com.pvpvisuals.MenuScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -28,6 +29,19 @@ public class SmokeTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
             context.waitTicks(20);
             context.takeScreenshot("third");
+            context.runOnClient(mc -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.hideGui = true;
+                mc.player.setYRot(0f);
+                mc.player.setXRot(10f);
+            });
+            for (int style = 1; style <= 5; style++) {
+                int chosen = style;
+                context.runOnClient(mc -> KillEffects.play(mc.player.position().add(0, 0, 4), chosen));
+                context.waitTicks(style == 1 ? 3 : style == 2 ? 14 : 17);
+                context.takeScreenshot("kill" + style);
+                context.waitTicks(55);
+            }
         }
     }
 }

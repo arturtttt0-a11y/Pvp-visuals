@@ -23,7 +23,8 @@ public final class Config {
     public static final String[] SWINGS = {"Vanilla", "Spin", "Slash"};
     public static final String[] PARTICLES = {"Sakura", "Sparks", "Hearts", "Magic"};
     public static final String[] CROSSHAIRS = {"Dot", "Cross", "Circle", "Petal"};
-    public static int theme, hand, swing, particle, crosshair;
+    public static final String[] KILLS = {"Off", "Lightning", "Drone", "Pet", "Sword", "Sauna", "Random"};
+    public static int theme, hand, swing, particle, crosshair, kill = 1;
     public static float hue = 0.92f, scale = 1f, opacity = 0.65f;
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("pvpvisuals.properties");
@@ -58,6 +59,7 @@ public final class Config {
             swing = index(p, "swing", SWINGS.length);
             particle = index(p, "particle", PARTICLES.length);
             crosshair = index(p, "crosshair", CROSSHAIRS.length);
+            kill = Math.floorMod(Integer.parseInt(p.getProperty("kill", "1")), KILLS.length);
             hue = number(p, "hue", hue, 0f, 1f);
             scale = number(p, "scale", scale, 0.5f, 1.5f);
             opacity = number(p, "opacity", opacity, 0f, 1f);
@@ -90,6 +92,7 @@ public final class Config {
         p.setProperty("swing", Integer.toString(swing));
         p.setProperty("particle", Integer.toString(particle));
         p.setProperty("crosshair", Integer.toString(crosshair));
+        p.setProperty("kill", Integer.toString(kill));
         p.setProperty("hue", Float.toString(hue));
         p.setProperty("scale", Float.toString(scale));
         p.setProperty("opacity", Float.toString(opacity));
