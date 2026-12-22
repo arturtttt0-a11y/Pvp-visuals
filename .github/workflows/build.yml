@@ -22,7 +22,8 @@ jobs:
       - name: Screenshots
         if: always()
         run: |
+          python3 -c "import PIL" 2>/dev/null || pip install --quiet --break-system-packages pillow
           find . -path '*screenshots*' -name '*.png' | while read f; do
             echo "SHOT $(basename "$f")"
-            convert "$f" -resize 854x -quality 55 jpg:- | base64 -w 500 | sed 's/^/B64 /'
+            python3 -c "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((854,854)); i.save(sys.stdout.buffer, 'JPEG', quality=60)" "$f" | base64 -w 500 | sed 's/^/B64 /'
           done
