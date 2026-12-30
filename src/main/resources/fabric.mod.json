@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "emberstudio",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "name": "Ember Studio",
-  "description": "Recolor weapons, armor and the hotbar in-game.",
+  "description": "Restyle weapons, armor, blocks and the sky in-game.",
   "environment": "client",
   "entrypoints": { "client": ["com.emberstudio.EmberStudio"] },
   "depends": {
