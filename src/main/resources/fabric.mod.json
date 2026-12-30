@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "emberstudio",
+  "version": "1.0.0",
+  "name": "Ember Studio",
+  "description": "Recolor weapons, armor and the hotbar in-game.",
+  "environment": "client",
+  "entrypoints": { "client": ["com.emberstudio.EmberStudio"] },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
