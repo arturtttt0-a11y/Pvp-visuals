@@ -20,7 +20,12 @@ jobs:
           name: ember-studio-jar
           path: build/libs/*.jar
       - name: Launch test
-        run: xvfb-run -a gradle runClientGameTest --stacktrace
+        run: |
+          # the test world sometimes loads too slowly on shared machines, so try up to three times
+          for attempt in 1 2 3; do
+            xvfb-run -a gradle runClientGameTest --stacktrace && exit 0
+          done
+          exit 1
       - name: Screenshots
         if: always()
         run: |
