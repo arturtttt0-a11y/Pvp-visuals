@@ -73,12 +73,38 @@ public class SmokeTest implements FabricClientGameTest {
 
             context.setScreen(() -> {
                 StudioScreen screen = new StudioScreen();
-                screen.open(8, true);
+                screen.open(7, true);
                 return screen;
             });
             context.waitTicks(3);
             context.takeScreenshot("menu-picture");
             context.setScreen(() -> null);
+
+            context.runOnClient(mc -> {
+                Config.set("skyOn", "false");
+                for (var category : Catalog.ALL) {
+                    for (var item : category.items()) {
+                        var target = item.tiers().get(0);
+                        String look = switch (category.label()) {
+                            case "Armor" -> "Rainbow";
+                            case "Hotbar" -> "Sakura";
+                            case "Hearts" -> "Aqua";
+                            case "Fire" -> "Toxic";
+                            case "Glint" -> "Lime";
+                            default -> null;
+                        };
+                        if (look != null) Textures.apply(target, Style.byName(look));
+                    }
+                }
+            });
+            settle(context);
+            world.getServer().runCommand("item replace entity @a armor.head with netherite_helmet");
+            world.getServer().runCommand("item replace entity @a armor.chest with netherite_chestplate");
+            world.getServer().runCommand("item replace entity @a armor.legs with netherite_leggings");
+            world.getServer().runCommand("item replace entity @a armor.feet with netherite_boots");
+            context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+            context.waitTicks(30);
+            context.takeScreenshot("looks");
         }
     }
 

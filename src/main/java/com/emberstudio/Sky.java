@@ -202,8 +202,10 @@ public final class Sky {
             NativeImage image = new NativeImage(64, 64, false);
             for (int y = 0; y < 64; y++) {
                 for (int x = 0; x < 64; x++) {
+                    boolean cloud = (y >= 40 && y < 48 && x >= 8 && x < 40) || (y >= 32 && y < 40 && x >= 16 && x < 32)
+                            || (y >= 16 && y < 24 && x >= 40 && x < 56);
                     int rgb = p == OFF
-                            ? (((x / 8 + y / 8) % 5 == 0 && y > 30) ? 0xFFFFFF : Style.mix(0x78A7FF, 0xC0D8FF, y / 64f))
+                            ? (cloud ? 0xFFFFFF : Style.mix(0x78A7FF, 0xC0D8FF, y / 64f))
                             : shade(p, x - 32f, 52f - y * 0.9f);
                     image.setPixel(x, y, 0xFF000000 | rgb);
                 }

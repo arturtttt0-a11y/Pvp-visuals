@@ -298,6 +298,10 @@ public class StudioScreen extends Screen {
             for (String name : Sky.pictures()) {
                 cards.add(new Card(name, name.equals(chosen), plain("item/painting"), 0, () -> {
                     Config.set("picture", name);
+                    // show it in front of you, so there is no hunting for it
+                    if (minecraft.player != null) {
+                        Config.put("picYaw", net.minecraft.util.Mth.wrapDegrees(minecraft.player.getYRot()));
+                    }
                     Config.set("skyOn", "true");
                     toast("Picture: " + name);
                 }));
