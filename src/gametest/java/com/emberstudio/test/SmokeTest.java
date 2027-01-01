@@ -18,9 +18,9 @@ import java.io.IOException;
 public class SmokeTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
-        context.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getClientWorld().waitForChunksRender();
+            context.getInput().resizeWindow(1280, 720);
             world.getServer().runCommand("item replace entity @a weapon.mainhand with netherite_sword");
             world.getServer().runCommand("item replace entity @a weapon.offhand with totem_of_undying");
             world.getServer().runCommand("tp @a ~ ~ ~ 0 -12");
